@@ -75,6 +75,26 @@ An optional behaviour on an agent's loop: a name and hooks, after LangChain's mi
 - `allowed-tools` is shown, never enforced, as Deep Agents
 - not built: pinned skills, a skill's whole page put in the conversation by the host, and skill tools (`metadata.include_tools`), tools a skill discloses once it is read
 
+### A good skill
+
+A good skill: one the agent picks for the right task, follows without guessing, and that stays true. After Anthropic's Agent Skills best practices (https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) and the Agent Skills specification (https://agentskills.io/specification). Each part holds the rules below it.
+
+- picked right: the agent reads only the name and description until it picks one
+	- the name: what the skill covers, lowercase with hyphens, at most 64 characters, the same as its folder
+	- the description: what it does and when to use it, in the words a person asks with ("Use when ..."), and what it is not for. Third person, at most 1,024 characters
+	- one skill per area of work, opened by which job the person is on, so the agent picks the job inside it, not between skills that are almost the same
+- followed right: instructions the agent carries out with no guess
+	- only what the agent does not already know
+	- by job: each says when it applies, its steps in order, and what the person confirms before a write
+	- each step names its tool and what to pass. The rules stay in the tools; the skill holds the order and the calls that need judgment
+	- exact steps where a mistake is costly or the order matters; a rule of thumb where many ways work
+	- concrete: real examples (a real SKU, a real count), one term for one thing
+	- what no tool does yet: named as not built, never worked around
+- stays true: a skill that matches the tools and the work
+	- the body under 500 lines; detail in files one level down, linked from `SKILL.md`
+	- no dates as rules; a value that changes comes from a tool
+	- the proof: run on real tasks by an agent that did not write it; what it misses goes back into the skill
+
 ## Approval
 
 `humanInTheLoop({ interruptOn })` (`middleware/human-in-the-loop.ts`): a person decides on a call of a gated tool before it runs, a port of LangChain's `HumanInTheLoopMiddleware` in its per-call mode.
