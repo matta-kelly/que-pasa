@@ -211,7 +211,7 @@ describe("skills in a run", () => {
     } finally {
       await runtime.close();
     }
-    expect(offered[0]).toEqual(["ls", "read_file"]);
+    expect(offered[0]).toEqual(["ls", "read_file", "codemode"]);
     expect(prompts[0]).toContain("Read `skills/quote/SKILL.md`");
     // The two calls run together, so their results come in either order.
     expect(results(messages).sort()).toEqual([
@@ -294,7 +294,7 @@ describe("skills in a run", () => {
     } finally {
       await runtime.close();
     }
-    expect(offered[0]).toEqual(["read_file", "ls"]);
+    expect(offered[0]).toEqual(["read_file", "ls", "codemode"]);
     // The sandbox's read_file, which reads the whole sandbox.
     expect(results(messages)).toEqual([expect.stringContaining("not a skill")]);
   });

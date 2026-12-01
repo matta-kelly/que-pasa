@@ -5,6 +5,8 @@ import {
   withCancel,
 } from "@earendil-works/chord/context";
 import type { Message, Models, UserMessage } from "@earendil-works/pi-ai";
+import { CodemodeSandbox } from "@earendil-works/pi-codemode";
+import { createCodemodeExtension } from "@earendil-works/pi-durable/codemode";
 import { isDeepStrictEqual } from "node:util";
 import {
   AgentDoc,
@@ -469,6 +471,17 @@ export async function openRuntime({
   const registry = createRegistry();
   for (const { extension } of installed.values()) registry.install(extension);
   registry.install(tracing.extension);
+  // Code mode, for every agent: the `codemode` tool runs a script the model writes, and the script calls the agent's
+  // tools as `tools.<name>(args)`, each a call as the model makes it (its connections, middleware and trace). Only the
+  // script's output reaches the model, and a script cut off by a restart goes on without running its done calls again.
+  // The model keeps its tools too. A script has no deadline unless it sets one, since a tool it calls may wait on a
+  // person; the run stopping stops it.
+  const sandbox = new CodemodeSandbox({
+    timeoutMs: Infinity,
+    memoryLimitBytes: 256 * 1024 * 1024,
+  });
+  const codemode = createCodemodeExtension({ sandbox, models: false });
+  registry.install(codemode);
   const harness = await Harness.open(
     storage,
     {
@@ -567,7 +580,7 @@ export async function openRuntime({
       await configure(tx, id, {
         model: parseModel(agent.model),
         instructions: agent.instructions,
-        extensions: [extension, tracing.extension],
+        extensions: [extension, codemode, tracing.extension],
       });
       Object.assign(await tx.doc(ConversationDoc, id), given, {
         title: titleOf(input),
@@ -1429,6 +1442,7 @@ export async function openRuntime({
     async close() {
       await tracing.closeAll();
       await harness.close(context);
+      await sandbox.close();
       resources.clear();
     },
   };
@@ -1595,14 +1609,24 @@ function paused(
   const calls = new Set(round.map((slot) => slot.callId));
   const waiting = pending(
     asked,
-    (question) => question.attended === true && calls.has(question.callId),
+    (question) =>
+      question.attended === true && calls.has(roundCall(question.callId)),
   );
   if (waiting.length === 0) return undefined;
-  const asking = new Set(waiting.map(({ id }) => asked[id]!.callId));
+  const asking = new Set(waiting.map(({ id }) => roundCall(asked[id]!.callId)));
   const running = round.filter(
     (slot) => slot.status !== "done" && slot.taskId !== undefined,
   );
   return running.every((slot) => asking.has(slot.callId)) ? waiting : undefined;
+}
+
+/**
+ * The call of the round a call belongs to: itself, or for a call a code mode script made (`<call>/c<n>`, pi's nested
+ * call id), the script's call.
+ */
+function roundCall(callId: string): string {
+  const nested = callId.indexOf("/");
+  return nested === -1 ? callId : callId.slice(0, nested);
 }
 
 /**

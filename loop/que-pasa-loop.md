@@ -171,11 +171,12 @@ What holds in every state of every run. Each is held by construction, and checke
 | every segment of a run is in one trace | the run document keeps the span the run started in, or its first segment | `crash.test.ts`: the resumed segment under the host's span |
 | a caller's list holds every conversation made for them and not deleted, and no other's | the caller index, appended in the commit that makes the conversation, keyed by the caller the conversation acts for; a delete marks its entry, in one commit with clearing its key | `history.test.ts`: three made for one caller, one for another, each listed to its own; one of three deleted, the rest paged whole |
 | a client reads the messages, never the deployment's system prompt | the entries read without pi's system entries, a page filled past them | `history.test.ts`: every message of two runs, paged one at a time each way, and no system entry |
+| a call a code mode script makes is a call as the model makes it: its connections, its middleware and its trace, and a question it asks pauses the run | each tool is the same pi tool to the model and to scripts; a run is paused when every running call of its round, or a call its script made (`<call>/c<n>`), waits on a question | `runtime.test.ts`: a script that calls a tool twice; `human-in-the-loop.test.ts`: a gated call in a script, asked, approved, then run once |
 | tracing never fails a run | each hook's tracing runs guarded; an error goes to OpenTelemetry's `diag` | the whole suite runs with and without an SDK |
 
 ## After a crash
 
-One runtime per process owns its storage: `openRuntime({ storage, models, agents, resources, credentialFor, captureContent })`, with `openNodeSqliteStorage(file)` to keep conversations, or `MemoryStorage` to keep none. Each agent is its own extension, named `agent-<name>`, so a run that resumes finds its code; runs a crash left go on at once.
+One runtime per process owns its storage: `openRuntime({ storage, models, agents, resources, credentialFor, captureContent })`, with `openNodeSqliteStorage(file)` to keep conversations, or `MemoryStorage` to keep none. Each agent is its own extension, named `agent-<name>`, so a run that resumes finds its code; runs a crash left go on at once. Every conversation also has pi's code mode extension: the `codemode` tool, beside the agent's own, whose script calls the agent's tools as `tools.<name>(args)` and gets each result as its JSON value.
 
 | Crash point | What pi does | What holds |
 |---|---|---|

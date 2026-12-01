@@ -92,6 +92,8 @@ export function toPiTool(
     name: tool.name,
     description: tool.description,
     parameters: jsonSchema(tool.schema),
+    // Any JSON: a code mode script gets what the tool gave, as a value, not as text.
+    structuredOutputSchema: {},
     replay: "safe",
     execute: async (args, api, context) => {
       const message = await call(
@@ -106,7 +108,9 @@ export function toPiTool(
       );
       return {
         output: [{ type: "text", text: message.content }],
-        ...(message.status === "error" ? { isError: true } : {}),
+        ...(message.status === "error"
+          ? { isError: true }
+          : { structuredOutput: valueOf(message.content) }),
         // The images' links, for the UIs: pi's details, never read by the model.
         ...(message.files?.length
           ? { details: { files: message.files.map((file) => ({ ...file })) } }
@@ -114,6 +118,15 @@ export function toPiTool(
       };
     },
   });
+}
+
+/** What a code mode script gets from a call: the JSON the tool gave, or its text when that is not JSON. */
+function valueOf(content: string): Json {
+  try {
+    return JSON.parse(content) as Json;
+  } catch {
+    return content;
+  }
 }
 
 /**

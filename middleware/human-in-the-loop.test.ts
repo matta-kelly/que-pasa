@@ -302,3 +302,47 @@ describe("human in the loop", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("human in the loop, in code mode", () => {
+  it("asks before a gated call a script makes, and the script goes on once approved", async () => {
+    const runtime = await open();
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "codemode",
+            {
+              code: 'const who = await tools.look_up({ name: "acme" });\nconst done = await tools.send_quote({ to: "acme", amount: 100 });\ntext(who + "; " + done);',
+            },
+            { id: "s" },
+          ),
+        ],
+        { stopReason: "toolUse" },
+      ),
+      fauxAssistantMessage([fauxText("Done.")]),
+    ]);
+    const asked = {
+      ...question,
+      id: "s/c2:human-in-the-loop:0",
+      callId: "s/c2",
+    };
+    await expect(runtime.run(agent, "Quote acme.", options())).resolves.toEqual(
+      { status: "interrupted", interrupts: [asked] },
+    );
+    expect(sent).toEqual([]);
+    let messages: Message[] = [];
+    await expect(
+      runtime
+        .run(
+          agent,
+          { resume: { [asked.id]: { type: "approve" } } },
+          options({ onMessages: (all: Message[]) => (messages = all) }),
+        )
+        .then(resultOf),
+    ).resolves.toBe("Done.");
+    expect(sent).toEqual(["acme:100"]);
+    expect(results(messages).at(-1)).toContain(
+      "acme is a customer; sent 100 to acme",
+    );
+  });
+});

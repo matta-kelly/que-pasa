@@ -2257,3 +2257,50 @@ describe("a run's connections", () => {
     }
   });
 });
+
+describe("code mode", () => {
+  it("gives every agent the codemode tool, whose script calls the agent's tools", async () => {
+    const { faux, models, model } = scripted();
+    const calls: string[] = [];
+    const stock = defineTool({
+      name: "read_stock",
+      description: "Read the stock of a SKU.",
+      schema: z.object({ sku: z.string() }),
+      run: ({ sku }) => {
+        calls.push(sku);
+        return { sku, units: 12 };
+      },
+    });
+    let messages: Message[] = [];
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall("codemode", {
+            code: 'const a = await tools.read_stock({ sku: "A1" });\nconst b = await tools.read_stock({ sku: "B2" });\ntext(a.units + b.units);',
+          }),
+        ],
+        { stopReason: "toolUse" },
+      ),
+      fauxAssistantMessage([fauxText("24 units.")]),
+    ]);
+    const agent = defineAgent({
+      name: "stock",
+      model,
+      instructions: "Read stock.",
+      tools: [stock],
+    });
+
+    await expect(
+      once(agent, "How many A1 and B2?", {
+        caller,
+        models,
+        onMessages: (all: Message[]) => (messages = all),
+      }),
+    ).resolves.toBe("24 units.");
+    expect(calls).toEqual(["A1", "B2"]);
+    // Only the script's output reaches the model, with the values its calls gave.
+    const result = messages.find((m) => m.role === "toolResult");
+    expect(result).toMatchObject({ toolName: "codemode", isError: false });
+    expect(JSON.stringify(result?.content)).toContain("24");
+  });
+});
