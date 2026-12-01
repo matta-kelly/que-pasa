@@ -8,6 +8,7 @@ A function an agent can call: written once in a workspace, so any agent in it ca
 - [[#Reaching an outside system]] its resources, and what keeps it safe
 - [[#Approval]] whether a person says yes before it runs
 - [[#How a run calls it]] in the loop, across a crash, and in the trace
+- [[#A good tool]] one the model calls right, reads right, and trusts
 
 - [[que-pasa]]: the harness it is part of
 - [[que-pasa-loop]]: the loop that calls it
@@ -71,3 +72,24 @@ The loop gives each tool to pi as a pi tool, and pi records each call in the run
 	- a `replay: "safe"` tool runs again, with the run's own caller and context, at most five times in a row (pi's restart limit); then the model gets an error result
 - the trace: an `execute_tool <tool>` span per call, with `error.type` on an error result, and an event per question asked and answer taken. Its arguments and result only with `captureContent`
 - the `submit` tool is the loop's own, for an agent with an output: no agent tool may take its name
+
+## A good tool
+
+A good tool: one the model calls right, reads right, and trusts. Each part holds the rules below it.
+
+- called right: a tool the model cannot misuse
+	- one job: a verb and an object, snake_case, at most 64 characters (`defineTool` checks the form)
+	- the description: all the model sees of the tool, so it says when to call the tool and what it is for. Each input's `.describe()` says what to pass
+	- the inputs: a schema that rules out a wrong call. Limited values are an enum, a field that must never be written is not an input, and what the tool can work out itself, it sets
+	- the caller: who the tool acts for, from the run (`runtime.caller`), never from the model's arguments
+- read right: an answer the model needs no second look at
+	- a find: what it found, or what it looked for and did not find. A list is capped and says how to page
+	- a write: what it did, created, updated or unchanged, with the id
+	- a failure: its kind. Bad input throws, and the model reads it; a refusal by the service gives the service's message; a tool on many items gives each item's outcome, so the model retries only what failed
+- trusted: a tool that holds up under real use
+	- the login: reached through a connection (`uses`, `runtime.use`), never held. A login the service refuses throws `LoginRejected`
+	- the repeat: a read, or a write by the record's key, is `replay: "safe"`, so a crash can run it again. Any other write leaves it off
+	- the approval: a write that needs a person's yes is gated by the agent (`humanInTheLoop`), not by the tool. Over MCP nobody can say yes, so a gated tool is refused there
+	- the stop: `runtime.signal` passed to every request, so a stopped run abandons them
+	- the whole set: every page read, and a throttled call retried with backoff
+	- the proof: a test beside the tool, on a connection with no network
