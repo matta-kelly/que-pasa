@@ -86,7 +86,7 @@ A good skill: one the agent picks for the right task, follows without guessing, 
 - followed right: instructions the agent carries out with no guess
 	- only what the agent does not already know
 	- by job: each says when it applies, its steps in order, and what the person confirms before a write
-	- each step names its tool and what to pass. The rules stay in the tools; the skill holds the order and the calls that need judgment
+	- each step names its tool and what to pass. The knowledge stays in the skill: the order, the rules and the calls that need judgment. The tools return data and judge nothing, so the agent can also put them together in code mode where no skill fits
 	- exact steps where a mistake is costly or the order matters; a rule of thumb where many ways work
 	- concrete: real examples (a real SKU, a real count), one term for one thing
 	- what no tool does yet: named as not built, never worked around
