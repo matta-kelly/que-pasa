@@ -77,7 +77,7 @@ An optional behaviour on an agent's loop: a name and hooks, after LangChain's mi
 
 ### A good skill
 
-A good skill: one the agent picks for the right task, follows without guessing, and that stays true. After Anthropic's Agent Skills best practices (https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) and the Agent Skills specification (https://agentskills.io/specification). Each part holds the rules below it.
+A good skill: one the agent picks for the right task, follows without guessing, and that stays true, with its tools as one design. After Anthropic's Agent Skills best practices (https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) and the Agent Skills specification (https://agentskills.io/specification). Each part holds the rules below it.
 
 - picked right: the agent reads only the name and description until it picks one
 	- the name: what the skill covers, lowercase with hyphens, at most 64 characters, the same as its folder
@@ -90,6 +90,7 @@ A good skill: one the agent picks for the right task, follows without guessing, 
 	- exact steps where a mistake is costly or the order matters; a rule of thumb where many ways work
 	- concrete: real examples (a real SKU, a real count), one term for one thing
 	- what no tool does yet: named as not built, never worked around
+- implemented, never only added: a new capability changes how the skill and its tools work together, so it goes where the whole works best: a step in a job that exists, a job reshaped, or a new job. A section that is no job and that nothing reads goes
 - stays true: a skill that matches the tools and the work
 	- the body under 500 lines; detail in files one level down, linked from `SKILL.md`
 	- no dates as rules; a value that changes comes from a tool

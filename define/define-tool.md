@@ -75,7 +75,9 @@ The loop gives each tool to pi as a pi tool, and pi records each call in the run
 
 ## A good tool
 
-A good tool: one the model calls right, reads right, and trusts. Each part holds the rules below it.
+A good tool: one the model calls right, reads right, and trusts, in a set that works as a whole. Each part holds the rules below it.
+
+- implemented, never only added: a new capability changes how the set works, so it goes where the whole works best: a field on a tool that exists, a new split between tools, or a new tool. Two tools that read the same thing for one question are one tool
 
 - called right: a tool the model cannot misuse
 	- one job: a verb and an object, snake_case, at most 64 characters (`defineTool` checks the form)
