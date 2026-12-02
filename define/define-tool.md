@@ -81,6 +81,7 @@ A good tool: one the model calls right, reads right, and trusts, in a set that w
 
 - called right: a tool the model cannot misuse
 	- one job: a verb and an object, snake_case, at most 64 characters (`defineTool` checks the form)
+	- a write: create, change and delete are separate tools, as their inputs and their risk differ. A tool that must work out, item by item, whether to create or change is two tools
 	- the description: all the model sees of the tool, so it says when to call the tool and what it is for. Each input's `.describe()` says what to pass
 	- the inputs: a schema that rules out a wrong call. Limited values are an enum, a field that must never be written is not an input, and what the tool can work out itself, it sets
 	- the caller: who the tool acts for, from the run (`runtime.caller`), never from the model's arguments
@@ -88,6 +89,10 @@ A good tool: one the model calls right, reads right, and trusts, in a set that w
 	- a find: what it found, or what it looked for and did not find. A list is capped and says how to page
 	- a write: what it did, created, updated or unchanged, with the id
 	- a failure: its kind. Bad input throws, and the model reads it; a refusal by the service gives the service's message; a tool on many items gives each item's outcome, so the model retries only what failed
+- thin: the service does the work. The tool checks its input, sends it, reads back and reports; it never repeats the service's own rules, and returns the service's refusal as the item's outcome
+	- a write, item by item: read it; one already as asked is unchanged and not sent; else send, then read it back, so its outcome is what the service holds, with its value before, to undo it
+	- a tool that needs its own diff, or its own check of what the service requires, is split wrong: split it again
+	- copy a tool of the same kind that exists, and its test
 - trusted: a tool that holds up under real use
 	- the login: reached through a connection (`uses`, `runtime.use`), never held. A login the service refuses throws `LoginRejected`
 	- the repeat: a read, or a write by the record's key, is `replay: "safe"`, so a crash can run it again. Any other write leaves it off
