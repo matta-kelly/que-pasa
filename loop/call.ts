@@ -13,7 +13,7 @@ import {
   type Context,
   withCancel,
 } from "@earendil-works/chord/context";
-import type { WatchHandle } from "@earendil-works/chord";
+import type { WatchHandle } from "@earendil-works/chord/watch";
 import {
   type ConversationId,
   defineTool as definePiTool,

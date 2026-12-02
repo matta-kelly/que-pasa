@@ -627,7 +627,7 @@ export async function openRuntime({
       let submission: SubmissionId;
       try {
         // Before any table write, as pi requires; a busy conversation that refuses throws here, having written nothing.
-        submission = await conversation.submit(tx, {
+        submission = await conversation.admit(tx, {
           type: "input",
           content: input,
           requestId: runId,
@@ -1014,7 +1014,7 @@ export async function openRuntime({
       const had = kept.notes?.[noteId];
       if (had !== undefined) return had as SubmissionId;
       // pi's passive write: placed at once when idle, at the run's next step when busy; it starts no run.
-      const written = await conversation.submit(tx, {
+      const written = await conversation.admit(tx, {
         type: "write",
         entry: {
           kind: NoteEntry.kind,

@@ -328,6 +328,8 @@ const remind = hook(GenerationTask, {
     const sent = messages.filter(
       (message) => userText(message) === reminder,
     ).length;
-    return sent < reminders ? { continue: reminder } : undefined;
+    return sent < reminders
+      ? { kind: "continue", continue: reminder }
+      : undefined;
   },
 });
