@@ -48,7 +48,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.6.1",
+    "@earendil-works/chord": "1.7.0",
     "@earendil-works/pi-ai": "1.6.1",
     "@earendil-works/pi-codemode": "1.6.1",
     "@earendil-works/pi-durable": "1.6.1",
