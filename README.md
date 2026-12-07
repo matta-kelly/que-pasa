@@ -128,7 +128,7 @@ The toolchain runs in a container made by [crate](https://github.com/matta-kelly
 
 ```sh
 just up      # make or start the workspace
-just check   # notes, types, lint, format, tests, build, and the packed exports
+just check   # types, lint, format, tests, build, and the packed exports
 just run npm install <package>
 ```
 

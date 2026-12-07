@@ -5,7 +5,7 @@
 default:
     @just --list
 
-# Run the check set: notes, then types, lint and format. crate's merge queue runs the same file.
+# Run the check set: types, lint, format, tests and the build. crate's merge queue runs the same file.
 check: up
     crate run scripts/check.sh
 

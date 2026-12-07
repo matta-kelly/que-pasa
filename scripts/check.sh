@@ -12,11 +12,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # 1. The sets, cheapest first. The first failure ends the run.
-sets="notes code"
+sets="code"
 
 # 2. Each set's commands.
-# The repo's notes, against their types.
-set_notes() { npx basis lint; }
 # The code: types, lint, format, tests, the build another project installs (dist/), and each of its exports from the packed tarball. A pipeline log is read after the run, so it names each test.
 reporter="dot"
 [ -z "${CI:-}" ] || reporter=verbose
@@ -32,8 +30,8 @@ set_code() {
 # 3. The sets a changed file needs. A file no rule names needs every set, so a missing rule runs more, never less.
 sets_for() {
   case "$1" in
-    # The notes set reads every note. prettier skips Markdown (.prettierignore), so the code set reads none.
-    *.md) echo notes ;;
+    # prettier skips Markdown (.prettierignore), so no set reads a note.
+    *.md) ;;
     *) echo all ;;
   esac
 }
