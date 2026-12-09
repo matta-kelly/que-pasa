@@ -1,6 +1,6 @@
 # que-pasa's workspace and its check, made by crate (github.com/matta-kelly/crate) from this file: on the laptop
 # (just up), through assembly's door, and in the merge queue's check of each change to main on the server.
-crate = "2"
+crate = "5"
 name = "que-pasa"
 image = "dev"     # the check runs in the dev image, [dev] below
 ship = "npm"      # each move of main publishes the versions its commits ask for
