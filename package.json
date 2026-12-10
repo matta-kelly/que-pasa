@@ -49,7 +49,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.6.1",
+    "@earendil-works/chord": "1.8.0",
     "@earendil-works/pi-ai": "1.6.1",
     "@earendil-works/pi-codemode": "1.6.1",
     "@earendil-works/pi-durable": "1.6.1",
