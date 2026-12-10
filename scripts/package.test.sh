@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # The test of the package another project installs: each export in package.json, from the packed tarball.
-# It packs dist/ as `npm publish` would, unpacks it in a temp folder, and links this repo's node_modules for its
-# dependencies. Each export's `types` file must be in the tarball, and its `default` must import, by the package's
-# own name, so the exports map resolves as it does for a project that installs it.
-# Run it after the build: npm run build && scripts/package.test.sh. Exit 1 if an export does not resolve.
+# It packs the package as crate's check does for a version (npm pack, whose prepack builds dist/), unpacks it in a
+# temp folder, and links this repo's node_modules for its dependencies. Each export's `types` file must be in the
+# tarball, and its `default` must import, by the package's own name, so the exports map resolves as it does for a
+# project that installs it. Exit 1 if an export does not resolve.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 
-tarball=$(cd "$repo" && npm pack --silent --pack-destination "$T")
-tar -xzf "$T/$tarball" -C "$T"
+# the tarball is the one file pack writes to $T; the build's errors, if any, show in the output
+(cd "$repo" && npm pack --silent --pack-destination "$T")
+tar -xzf "$T"/*.tgz -C "$T"
 ln -s "$repo/node_modules" "$T/package/node_modules"
 
 cat >"$T/package/exports.test.mjs" <<'JS'

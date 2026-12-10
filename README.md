@@ -132,7 +132,7 @@ just check   # types, lint, format, tests, build, and the packed exports
 just run npm install <package>
 ```
 
-Changes land on `main` through a merge queue that runs `just check`. Versions follow Conventional Commits: a version tag is made from the commit types, and CI publishes it to npm with provenance.
+Changes land on `main` through a merge queue that runs `just check`. Versions follow Conventional Commits: a version tag is made from the commit types, the check that passed it packs it, and a GitHub workflow publishes that tarball to npm with provenance.
 
 ## License
 

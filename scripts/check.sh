@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 sets="code"
 
 # 2. Each set's commands.
-# The code: types, lint, format, tests, the build another project installs (dist/), and each of its exports from the packed tarball. A pipeline log is read after the run, so it names each test.
+# The code: types, lint, format, tests, and each export of the packed tarball, whose prepack builds what another project installs (dist/). A pipeline log is read after the run, so it names each test.
 reporter="dot"
 [ -z "${CI:-}" ] || reporter=verbose
 set_code() {
@@ -23,7 +23,6 @@ set_code() {
     npx eslint &&
     npx prettier --check . &&
     npx vitest run --reporter="$reporter" &&
-    npm run --silent build &&
     scripts/package.test.sh
 }
 
