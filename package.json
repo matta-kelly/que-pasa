@@ -49,10 +49,10 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.9.0",
-    "@earendil-works/pi-ai": "1.9.0",
-    "@earendil-works/pi-codemode": "1.9.0",
-    "@earendil-works/pi-durable": "1.9.0",
+    "@earendil-works/chord": "1.9.1",
+    "@earendil-works/pi-ai": "1.9.1",
+    "@earendil-works/pi-codemode": "1.9.1",
+    "@earendil-works/pi-durable": "1.9.1",
     "@modelcontextprotocol/server": "2.5.0",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/semantic-conventions": "1.45.0",
