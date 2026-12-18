@@ -23,7 +23,7 @@ jobs:
       # Node 24's npm (11.5.1 or later) does trusted publishing.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
       - run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.tgz'
         env:
           GH_TOKEN: ${{ github.token }}
