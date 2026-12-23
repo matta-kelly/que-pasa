@@ -66,8 +66,8 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.5.0",
-    "@opentelemetry/context-async-hooks": "3.1.2",
-    "@opentelemetry/sdk-trace": "3.1.2",
+    "@opentelemetry/context-async-hooks": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
     "@types/node": "26.6.12",
     "oxlint": "1.99.0",
     "prettier": "3.10.3",
