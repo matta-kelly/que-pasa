@@ -15,15 +15,16 @@ cd "$(dirname "$0")/.."
 sets="code"
 
 # 2. Each set's commands.
-# The code: types, lint, format, tests, and each export of the packed tarball, whose prepack builds what another project installs (dist/). A pipeline log is read after the run, so it names each test.
-reporter="dot"
-[ -z "${CI:-}" ] || reporter=verbose
+# The code: the justfile's four steps. Each one runs even when one before it failed, so one run shows every fault.
 set_code() {
-  npx tsc --noEmit &&
-    npx eslint &&
-    npx prettier --check . &&
-    npx vitest run --reporter="$reporter" &&
-    scripts/package.test.sh
+  local step failed=""
+  for step in format lint types test; do
+    just "$step" || failed="$failed $step"
+  done
+  [ -z "$failed" ] || {
+    echo "failed steps:$failed" >&2
+    return 1
+  }
 }
 
 # 3. The sets a changed file needs. A file no rule names needs every set, so a missing rule runs more, never less.

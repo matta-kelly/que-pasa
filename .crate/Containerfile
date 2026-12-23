@@ -1,5 +1,5 @@
-# que-pasa's dev image: Node 26 and the npm cache of its lockfile. No node_modules and no build output:
-# each checkout installs into its own volume from this cache (crate.toml's [tools] setup).
+# que-pasa's dev image: Node 26, just, shfmt, shellcheck, and the npm cache of its lockfile. No node_modules and no
+# build output: each checkout installs into its own volume from this cache (crate.toml's [tools] setup).
 # Built from the repo's root.
 FROM mcr.microsoft.com/devcontainers/javascript-node:26@sha256:294bebcbbc229249a8eb0867cf305e82aee9c307e95d46b02518c3335a663b51 AS base
 ENV npm_config_cache=/opt/npm-cache \
@@ -11,6 +11,24 @@ USER node
 COPY --chown=node:node . /tmp/bake
 RUN cd /tmp/bake && npm ci --ignore-scripts
 
+# The tools the justfile's steps need that npm does not give: just, which names the steps, and shfmt and shellcheck, for
+# the shell scripts. Each is a release binary, checked against its sha256.
+FROM base AS tools
+ARG JUST=1.56.0 \
+    JUST_SHA256=fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639 \
+    SHFMT=3.15.0 \
+    SHFMT_SHA256=f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41 \
+    SHELLCHECK=0.12.0 \
+    SHELLCHECK_SHA256=11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e
+ADD --checksum=sha256:${JUST_SHA256} https://github.com/casey/just/releases/download/${JUST}/just-${JUST}-x86_64-unknown-linux-musl.tar.gz /tmp/just.tar.gz
+ADD --checksum=sha256:${SHFMT_SHA256} https://github.com/mvdan/sh/releases/download/v${SHFMT}/shfmt_v${SHFMT}_linux_amd64 /tmp/shfmt
+ADD --checksum=sha256:${SHELLCHECK_SHA256} https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK}/shellcheck-v${SHELLCHECK}.linux.x86_64.tar.gz /tmp/shellcheck.tar.gz
+RUN mkdir /opt/tools \
+ && tar -xzf /tmp/just.tar.gz -C /opt/tools just \
+ && install -m 0755 /tmp/shfmt /opt/tools/shfmt \
+ && tar -xzf /tmp/shellcheck.tar.gz -C /opt/tools --strip-components=1 "shellcheck-v${SHELLCHECK}/shellcheck"
+
 FROM base
+COPY --from=tools /opt/tools/ /usr/local/bin/
 COPY --from=bake --chown=node:node /opt/npm-cache /opt/npm-cache
 LABEL org.opencontainers.image.source=https://github.com/matta-kelly/que-pasa

@@ -153,7 +153,11 @@ needs only `just`, `podman` and `crate`.
 | Command | Does |
 | --- | --- |
 | `just up` | makes or starts the workspace |
-| `just check` | `scripts/check.sh`: types, lint, format, tests, and each export of the packed tarball |
+| `just check` | `scripts/check.sh`: the four steps below. Each one runs even when one before it failed |
+| `just run just format` | Prettier, and shfmt for the shell scripts |
+| `just run just lint` | Oxlint, and shellcheck for the shell scripts |
+| `just run just types` | the TypeScript compiler |
+| `just run just test` | Vitest, then each export of the packed tarball |
 | `just run <command>` | runs a command in the workspace, for example `just run npm install <package>` |
 | `just down` | removes the workspace |
 
