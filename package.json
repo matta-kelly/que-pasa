@@ -65,7 +65,7 @@
     "zod": "^4.6.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@opentelemetry/context-async-hooks": "3.2.0",
     "@opentelemetry/sdk-trace": "3.2.0",
     "@types/node": "26.6.12",
