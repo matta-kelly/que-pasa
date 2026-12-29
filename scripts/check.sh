@@ -30,8 +30,8 @@ set_code() {
 # 3. The sets a changed file needs. A file no rule names needs every set, so a missing rule runs more, never less.
 sets_for() {
   case "$1" in
-    # prettier skips Markdown (.prettierignore), so no set reads a note.
-    *.md) ;;
+    # The notes, by name: only people read them, so no set does. Any other Markdown (a skill, a prompt, a fixture) is code.
+    README.md | que-pasa.md | _well/*.md) ;;
     *) echo all ;;
   esac
 }
