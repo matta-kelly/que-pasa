@@ -5,9 +5,12 @@
 default:
     @just --list
 
-# Run the check, scripts/check.sh, in the workspace. crate's merge queue runs the same file before a land.
+# Run the four commands below in the workspace, as crate runs them before a land. Each runs even when one before it failed.
 check: up
-    crate run scripts/check.sh
+    #!/usr/bin/env bash
+    failed=
+    for command in format lint types test; do crate run just "$command" || failed+=" $command"; done
+    [ -z "$failed" ] || { echo "check failed:$failed" >&2; exit 1; }
 
 # Run a command in the workspace, from the repo folder: `just run npm install zod`
 run +command: up
@@ -21,7 +24,7 @@ up:
 down:
     @crate down
 
-# The four steps, by the names every repo has. Each runs in the dev image, where the packages are: from the repo folder
+# The four commands, by the names every repo has. Each runs in the dev image, where the packages are: from the repo folder
 # on the host, `just run just lint`. A step only reads: it reports, and changes no file that git tracks. In format, lint
 # and test both parts run, so one run shows every finding.
 

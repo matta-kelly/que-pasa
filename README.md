@@ -153,7 +153,7 @@ needs only `just`, `podman` and `crate`.
 | Command | Does |
 | --- | --- |
 | `just up` | makes or starts the workspace |
-| `just check` | `scripts/check.sh`: the four steps below. Each one runs even when one before it failed |
+| `just check` | the four steps below. Each one runs even when one before it failed |
 | `just run just format` | Prettier, and shfmt for the shell scripts |
 | `just run just lint` | Oxlint, and shellcheck for the shell scripts |
 | `just run just types` | the TypeScript compiler |
@@ -161,8 +161,7 @@ needs only `just`, `podman` and `crate`.
 | `just run <command>` | runs a command in the workspace, for example `just run npm install <package>` |
 | `just down` | removes the workspace |
 
-- a change lands on `main` through crate's merge queue, which runs the same `scripts/check.sh`
-- a change to Markdown files only skips the check (Prettier skips Markdown too)
+- a change lands on `main` through crate's merge queue, which runs the same four steps. Prettier skips Markdown
 
 ### Releases
 
