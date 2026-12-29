@@ -5,7 +5,7 @@
 default:
     @just --list
 
-# Run the check set, scripts/check.sh, in the workspace. crate's merge queue runs the same file before a land.
+# Run the check, scripts/check.sh, in the workspace. crate's merge queue runs the same file before a land.
 check: up
     crate run scripts/check.sh
 

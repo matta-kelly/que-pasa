@@ -1,103 +1,19 @@
 #!/usr/bin/env bash
-# The check set of this repo. `just check` and the pipeline both run this file, so green means the same in both places.
-#
-#   scripts/check.sh          the sets the change touched. On main in the pipeline, every set
-#   scripts/check.sh all      every set
-#   scripts/check.sh <set>    one set
-#   scripts/check.sh --plan   print the sets the change needs, and run none
-#
-# The three parts below are que-pasa's. The rest is the template's (shit-sdlc, templates/repo).
-# Runs where Node is: in the workspace (crate run), or in the check of a push on the server.
-set -euo pipefail
-cd "$(dirname "$0")/.."
-
-# 1. The sets, cheapest first. The first failure ends the run.
-sets="code"
-
-# 2. Each set's commands.
-# The code: the justfile's four steps. Each one runs even when one before it failed, so one run shows every fault.
-set_code() {
-  local step failed=""
-  for step in format lint types test; do
-    just "$step" || failed="$failed $step"
-  done
-  [ -z "$failed" ] || {
-    echo "failed steps:$failed" >&2
-    return 1
-  }
-}
-
-# 3. The sets a changed file needs. A file no rule names needs every set, so a missing rule runs more, never less.
-sets_for() {
-  case "$1" in
-    # The notes, by name: only people read them, so no set does. Any other Markdown (a skill, a prompt, a fixture) is code.
-    README.md | que-pasa.md | _well/*.md) ;;
-    *) echo all ;;
-  esac
-}
-
-# The files the change touched against the base: each commit since it left it, what is not committed yet, and what is
-# not tracked yet. A renamed file counts at both of its paths.
-changed() {
-  local from
-  from=$(git merge-base "${CHECK_BASE:-origin/main}" HEAD) || return 1
-  git diff --name-only --no-renames "$from" || return 1
-  git ls-files --others --exclude-standard
-}
-
-# Every set, when it cannot tell what changed, when nothing did, or on main in the pipeline: the full run that catches
-# what a skip missed.
-plan() {
-  local files file need=""
-  if [ "${GITHUB_REF:-}" = refs/heads/main ] || ! files=$(changed 2>/dev/null) || [ -z "$files" ]; then
-    echo "$sets"
-    return
-  fi
-  while IFS= read -r file; do
-    need="$need $(sets_for "$file")"
-  done <<<"$files"
-  case " $need " in
-    *" all "*)
-      echo "$sets"
-      return
-      ;;
-  esac
-  local set out=""
-  for set in $sets; do
-    case " $need " in *" $set "*) out="$out $set" ;; esac
-  done
-  echo "${out# }"
-}
+# The check of this repo. `just check` and crate's merge queue both run this file, so green means the same in both.
+# Runs where the tools are: in the workspace (crate run), or in the check of a change on the server.
+# The steps are the justfile's. Each one runs even when one before it failed, so one run shows every fault.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit
 
 # Packages, from the lockfile and frozen, when they are not current.
-install() {
-  [ ! -e package-lock.json ] || [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci
-}
+[ node_modules/.package-lock.json -nt package-lock.json ] || npm ci || exit
 
-case "${1:-}" in
-  "") todo=$(plan) ;;
-  all) todo=$sets ;;
-  --plan)
-    plan
-    exit 0
-    ;;
-  *)
-    case " $sets " in
-      *" $1 "*) todo=$1 ;;
-      *)
-        echo "usage: scripts/check.sh [all|--plan|$(echo "$sets" | tr ' ' '|')]" >&2
-        exit 2
-        ;;
-    esac
-    ;;
-esac
-
-install
-for set in $todo; do
-  echo "== $set"
-  "set_$set" || {
-    echo "check failed at: $set" >&2
-    exit 1
-  }
+failed=()
+for step in format lint types test; do
+  just "$step" || failed+=("$step")
 done
+if ((${#failed[@]})); then
+  echo "check failed: ${failed[*]}" >&2
+  exit 1
+fi
 echo "check passed"
