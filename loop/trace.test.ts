@@ -184,6 +184,28 @@ describe("a run's trace", () => {
     expect(spans.indexOf(run)).toBeLessThan(spans.indexOf(host));
   });
 
+  it("hangs the tool calls a codemode script makes under the codemode call's span", async () => {
+    const { spans } = await traced([
+      fauxAssistantMessage(
+        [
+          fauxToolCall("codemode", {
+            code: 'const a = await tools.read_stock({ sku: "A1" });\ntext(String(a.units));',
+          }),
+        ],
+        { stopReason: "toolUse" },
+      ),
+      fauxAssistantMessage([fauxText("12 units.")]),
+    ]);
+    const run = only(spans, "invoke_agent");
+    const codemode = only(spans, "execute_tool codemode");
+    const nested = only(spans, "execute_tool read_stock");
+    expect(codemode.parentSpanContext?.spanId).toBe(run.spanContext().spanId);
+    expect(nested.parentSpanContext?.spanId).toBe(
+      codemode.spanContext().spanId,
+    );
+    expect(nested.spanContext().traceId).toBe(run.spanContext().traceId);
+  });
+
   it("records no message content unless the host asks for it", async () => {
     const off = (await traced(toolRun)).spans;
     for (const span of off) {

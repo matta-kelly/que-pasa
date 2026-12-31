@@ -208,6 +208,7 @@ A run gives back its outcome, its usage, its conversation and its trace.
 - its trace (`loop/trace.ts`): OpenTelemetry spans in the GenAI conventions (semconv 1.43.0), made live from pi's hooks, through `@opentelemetry/api` only
 	- `invoke_agent <agent>`: one per run, per process that works on it, each run its own trace. Agent name, `gen_ai.agent.version` (a hash of instructions, middleware, tools, output and model), `gen_ai.conversation.id` = the conversation's key, `que_pasa.run.id` = the run id, model and provider, `enduser.id` = the caller, `que_pasa.resumed`, the run's usage at its end, and error status with `error.type` when it failed. An event per reminder
 	- `chat <model>` per model request, and `execute_tool <tool>` per tool call, with `error.type` on an error result, such as `interrupted`, and an event per question its call asked (`que_pasa.interrupt`) and per answer it went on with (`que_pasa.resume`), each with `que_pasa.interrupt.id`
+	- a nested call, one a running tool made through `executeTool()` (each call a codemode script makes), hangs under the `execute_tool` span of the call that made it, or under the run's segment when that call's span is not open in this process
 	- a run that waits keeps its segment open: it has not ended
 	- message content only with `captureContent: true`
 	- `run()` returns after its segment has ended, so a host's span around it holds the whole run

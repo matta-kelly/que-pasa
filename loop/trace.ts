@@ -4,7 +4,8 @@
  *
  *   invoke_agent <agent>     one per run, per process that works on it: a segment
  *   ├─ chat <model>          one per model request
- *   ├─ execute_tool <tool>   one per tool call, submit included
+ *   ├─ execute_tool <tool>   one per tool call, submit included; a nested call, one a running tool made
+ *   │                          through executeTool(), hangs under the call that made it
  *   └─ que_pasa.reminder     an event per reminder the run sent
  *
  * A conversation's runs are its own traces, one each, tagged with the conversation's key. A segment's parent is the trace
@@ -531,7 +532,13 @@ function responseAttributes(
 
 function toolSpan(
   segment: Segment,
-  call: { id: string; name: string; arguments: unknown },
+  call: {
+    id: string;
+    name: string;
+    arguments: unknown;
+    /** Set on a nested call, one a running tool made through `executeTool()`. */
+    parent?: { callId: string };
+  },
   captureContent: boolean,
 ) {
   return tracer.startSpan(
@@ -548,8 +555,19 @@ function toolSpan(
           : {}),
       },
     },
-    trace.setSpan(ROOT_CONTEXT, segment.span),
+    trace.setSpan(ROOT_CONTEXT, parentOfCall(segment, call)),
   );
+}
+
+/**
+ * The span a tool call hangs under: the call its run made it from, when it is a nested call whose calling tool call's
+ * span is open in this process (as a codemode script's calls are, under its `codemode` call), else the run's segment.
+ */
+function parentOfCall(
+  segment: Segment,
+  call: { parent?: { callId: string } },
+): Span {
+  return (call.parent && segment.tools.get(call.parent.callId)) || segment.span;
 }
 
 /** Mark a span failed, with the reason as its error type. */
