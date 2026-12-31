@@ -122,6 +122,31 @@ describe("the file tools", () => {
     );
   });
 
+  it.each([120_000, 1_500_000])(
+    "read_file: a line of %i characters shows its start, says it is cut, and says where to go on",
+    async (length) => {
+      writeFileSync(
+        join(host, "long"),
+        `first\nstart${"\u00e9".repeat(length)}\nlast\n`,
+      );
+      // The lines before it come whole, and the next read starts at it.
+      expect(await call(read_file, { file_path: "long" })).toBe(
+        "@@ lines 1-1 of 3 | next offset 1 | truncated due to size @@\nfirst\n",
+      );
+      const answer = String(
+        await call(read_file, { file_path: "long", offset: 1 }),
+      );
+      const [header, line] = answer.split("\n");
+      expect(header).toBe(
+        "@@ lines 2-2 of 3 | next offset 2 | line 2 is cut to its first 80000 characters @@",
+      );
+      expect(line === `start${"\u00e9".repeat(79_995)}`).toBe(true);
+      expect(await call(read_file, { file_path: "long", offset: 2 })).toBe(
+        "@@ lines 3-3 of 3 @@\nlast\n",
+      );
+    },
+  );
+
   it("write_file and edit_file: Deep Agents' answers", async () => {
     expect(
       await call(write_file, {
@@ -181,6 +206,29 @@ describe("the file tools", () => {
     expect(await call(grep, { pattern: "zzz" })).toBe(
       "No matches found for pattern 'zzz'",
     );
+  });
+
+  it("glob and grep: a folder with too many files to list says that the search was cut, also when nothing was found", async () => {
+    // Over 1,000,000 characters of names.
+    mkdirSync(join(host, "many"));
+    for (let i = 0; i < 5000; i++)
+      writeFileSync(join(host, `many/${"n".repeat(200)}${i}.md`), "");
+    const cut = /\n\.\.\. \[results truncated/;
+    expect(await call(glob, { pattern: "**/*0.md" })).toMatch(cut);
+    expect(await call(glob, { pattern: "**/*.none" })).toMatch(
+      /^No files found matching pattern '\*\*\/\*\.none'\n\.\.\. \[results truncated/,
+    );
+    expect(await call(grep, { pattern: "zzz", glob: "**/*.md" })).toMatch(
+      /^No matches found for pattern 'zzz'\n\.\.\. \[results truncated/,
+    );
+  });
+
+  it("grep: matches too long to give back in full say that they were cut", async () => {
+    writeFileSync(
+      join(host, "wide"),
+      `${`const ${"x".repeat(15_000)}\n`.repeat(100)}const last\n`,
+    );
+    expect((await backend.grep("const", "wide")).truncated).toBe(true);
   });
 
   it("execute: the output, then how the command ended", async () => {

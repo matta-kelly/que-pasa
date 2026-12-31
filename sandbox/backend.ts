@@ -21,17 +21,24 @@ export type Failed = { error?: FileError; message?: string };
 export type FileInfo = { path: string; isDir: boolean };
 export type LsResult = Failed & { files?: FileInfo[] };
 export type ReadResult = Failed & {
-  /** The lines asked for, each with its newline. */
+  /** The lines asked for, each with its newline: whole, but for a first line too long to give, which is its start. */
   content?: string;
+  /** It holds less than was asked for: the lines were too long to give in full. */
+  truncated?: boolean;
   /** How many lines the file has. */
   totalLines?: number;
 };
 export type WriteResult = Failed & { path?: string };
 export type EditResult = Failed & { path?: string; occurrences?: number };
-export type GlobResult = Failed & { files?: string[]; truncated?: boolean };
+export type GlobResult = Failed & {
+  files?: string[];
+  /** The search was cut: there can be more files than these. */
+  truncated?: boolean;
+};
 export type GrepMatch = { path: string; line: number; text: string };
 export type GrepResult = Failed & {
   matches?: GrepMatch[];
+  /** The search was cut: there can be more matches than these. */
   truncated?: boolean;
 };
 /** One file of a download, as Deep Agents' `FileDownloadResponse`: its bytes, or why there are none. */

@@ -49,6 +49,7 @@ A backend is the place where a run's files are and its commands run, behind one 
 - one path rule for every backend (`sandbox/paths.ts`): a path is relative to the backend's root or absolute under it; any other is `invalid_path`. Every path a result gives is relative to the root
 - a backend gives its errors back in the result: `file_not_found`, `is_directory`, `invalid_path`, `permission_denied`, and an edit's `string_not_found`, `string_not_unique` and `file_too_large`. It throws only when it cannot run at all, such as a read-only file system
 - `shellBackend(exec)` (`sandbox/shell.ts`) builds a whole sandbox backend on one primitive, a script run in the root, as Deep Agents' `BaseSandbox` does. It needs only POSIX tools, which BusyBox has too. It is the only place files meet a shell
+- a search over more names or matches than a call gives back (1,000,000 characters) says `truncated`, also when it found nothing, and so does a read
 - an edit reads the file whole, up to 1,000,000 characters. A larger file is `file_too_large`, and is left as it was
 - `download` is for the host's code, such as memory ([[que-pasa-middleware#Memory]]), not a tool: the shell backend reads a file as base64 and gives up past 750,000 bytes
 - not built: delete and upload. No run needs them yet
@@ -80,7 +81,7 @@ A backend is the place where a run's files are and its commands run, behind one 
 
 - sets: `readTools` (ls, read_file, glob, grep), `fileTools` (those, write_file and edit_file). `execute` is given on its own
 - `readToolsOver(backend)`: the four read tools over one backend, not the conversation's `Sandbox`: the same names, parameters and answers, for a middleware that brings its own files, such as skills ([[que-pasa-middleware#Skills]]). They declare no resource
-- an answer is cut at 80,000 characters (`maxAnswer`): a listing at a whole line, a read at a whole line with the offset to go on from, a command's output to its tail, where a failure is
+- an answer is cut at 80,000 characters (`maxAnswer`): a listing at a whole line, a read at a whole line with the offset to go on from, or, for a line longer than that, its start and a note that the line is cut, a command's output to its tail, where a failure is
 - `commandAnswer(result)`: `execute`'s answer, so a host tool that runs a command, such as a test, answers the same way
 
 ## Where it differs from Deep Agents

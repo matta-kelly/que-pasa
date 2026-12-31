@@ -146,9 +146,16 @@ function reading(
         let note = "";
         if (content.length > maxAnswer) {
           const head = content.slice(0, maxAnswer);
-          content = head.slice(0, head.lastIndexOf("\n") + 1);
-          note = " | truncated due to size";
-        }
+          const whole = head.lastIndexOf("\n") + 1;
+          if (whole > 0) {
+            content = head.slice(0, whole);
+            note = " | truncated due to size";
+          } else {
+            // Its start, not cut inside a character of two units.
+            content = `${head.replace(/[\uD800-\uDBFF]$/, "")}\n`;
+            note = ` | line ${offset + 1} is cut to its first ${maxAnswer} characters`;
+          }
+        } else if (result.truncated) note = " | truncated due to size";
         const lines = content.split("\n").length - 1;
         const end = offset + lines;
         const next = end < total ? ` | next offset ${end}` : "";
@@ -175,7 +182,7 @@ function reading(
         if (failed) return failed;
         const files = result.files ?? [];
         if (files.length === 0)
-          return `No files found matching pattern '${pattern}'`;
+          return `No files found matching pattern '${pattern}'${result.truncated ? cutNote : ""}`;
         return cut(files.join("\n") + (result.truncated ? cutNote : ""));
       },
     }),
@@ -203,7 +210,7 @@ function reading(
         if (failed) return failed;
         const matches = result.matches ?? [];
         if (matches.length === 0)
-          return `No matches found for pattern '${pattern}'`;
+          return `No matches found for pattern '${pattern}'${result.truncated ? cutNote : ""}`;
         const byFile = new Map<string, string[]>();
         for (const m of matches) {
           const lines = byFile.get(m.path) ?? [];

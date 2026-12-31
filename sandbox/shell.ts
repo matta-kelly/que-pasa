@@ -26,6 +26,20 @@ const directory = 4;
 export const maxMatches = 1000;
 /** How many files one grep call reads. */
 const batch = 200;
+/** The most bytes of a file's lines one read gives back: with the counts after them, no more than a process keeps. */
+const maxRead = keep - 100;
+
+/**
+ * The lines asked for, then the file's line count, and how they were cut: 0, not; 1, at a whole line; 2, inside the
+ * first line. In bytes, as every awk counts in the C locale.
+ */
+const readLines = `NR > o && NR <= o + l && !cut {
+  n += length($0) + 1
+  if (n <= max) print
+  else if (NR > o + 1) cut = 1
+  else { cut = 2; print substr($0, 1, max - 1) }
+}
+END { printf "%d %d", NR, cut }`;
 
 const invalid = { error: "invalid_path" } as const;
 
@@ -54,8 +68,10 @@ export function shellBackend({
   root: string;
   exec: Exec;
 }): SandboxBackend {
-  /** Every file under a path, from the root, `.git` left out. undefined when the path is not there. */
-  async function filesUnder(at: string): Promise<string[] | undefined> {
+  /** Every file under a path, from the root, `.git` left out, and whether the list was cut. undefined when the path is not there. */
+  async function filesUnder(
+    at: string,
+  ): Promise<{ files: string[]; truncated: boolean } | undefined> {
     const ran = await exec({
       script: `[ -e "$1" ] || exit ${missing}; find "$1" -name .git -prune -o -type f -print0`,
       args: [asArg(at)],
@@ -65,17 +81,22 @@ export function shellBackend({
     const names = ran.stdout.split("\0").filter(Boolean);
     // A cut output starts mid-name: that one is dropped.
     if (ran.truncated) names.shift();
-    return names.map(clean);
+    return { files: names.map(clean), truncated: ran.truncated };
   }
 
   /** The files under a path whose path from it matches a glob. */
   async function matching(at: string, pattern: string) {
-    const files = await filesUnder(at);
-    return files?.filter((f) => {
-      const from =
-        f === at ? posix.basename(f) : at ? f.slice(at.length + 1) : f;
-      return posix.matchesGlob(from, pattern);
-    });
+    const found = await filesUnder(at);
+    return (
+      found && {
+        ...found,
+        files: found.files.filter((f) => {
+          const from =
+            f === at ? posix.basename(f) : at ? f.slice(at.length + 1) : f;
+          return posix.matchesGlob(from, pattern);
+        }),
+      }
+    );
   }
 
   return {
@@ -109,17 +130,24 @@ else exit ${missing}; fi`,
       const at = fromRoot(root, path);
       if (at === undefined) return invalid;
       const ran = await exec({
-        script: `[ -e "$1" ] || exit ${missing}; [ -d "$1" ] && exit ${directory}; awk -v o="$2" -v l="$3" 'NR > o && NR <= o + l { print } END { printf "%d", NR }' "$1"`,
+        script: `[ -e "$1" ] || exit ${missing}; [ -d "$1" ] && exit ${directory}; LC_ALL=C awk -v o="$2" -v l="$3" -v max=${maxRead} '${readLines}' "$1"`,
         args: [asArg(at), String(offset), String(limit)],
       });
       if (ran.code === missing) return { error: "file_not_found" };
       if (ran.code === directory) return { error: "is_directory" };
       if (ran.code !== 0) failed("read", ran);
-      // The lines, then the file's line count, with no newline after it.
+      // The lines, then the counts, with no newline after them.
       const last = ran.stdout.lastIndexOf("\n");
+      const content = ran.stdout.slice(0, last + 1);
+      const [totalLines, cut] = ran.stdout
+        .slice(last + 1)
+        .split(" ")
+        .map(Number);
       return {
-        content: ran.stdout.slice(0, last + 1),
-        totalLines: Number(ran.stdout.slice(last + 1)),
+        // A line cut inside a letter ends in what is left of it.
+        content: cut === 2 ? content.replace(/\uFFFD+\n$/, "\n") : content,
+        totalLines: totalLines!,
+        ...(cut ? { truncated: true } : {}),
       };
     },
 
@@ -168,16 +196,21 @@ else exit ${missing}; fi`,
     async glob(pattern, path): Promise<GlobResult> {
       const at = fromRoot(root, path);
       if (at === undefined) return invalid;
-      const files = await matching(at, pattern);
-      if (!files) return { error: "file_not_found" };
-      return { files: files.sort() };
+      const found = await matching(at, pattern);
+      if (!found) return { error: "file_not_found" };
+      return {
+        files: found.files.sort(),
+        ...(found.truncated ? { truncated: true } : {}),
+      };
     },
 
     async grep(pattern, path, glob): Promise<GrepResult> {
       const at = fromRoot(root, path);
       if (at === undefined) return invalid;
-      const files = glob ? await matching(at, glob) : await filesUnder(at);
-      if (!files) return { error: "file_not_found" };
+      const found = glob ? await matching(at, glob) : await filesUnder(at);
+      if (!found) return { error: "file_not_found" };
+      const { files } = found;
+      let { truncated } = found;
       // By path, then line, as glob lists them: the same order on any file system.
       files.sort();
       // No line holds a newline, so a text with one is in no file.
@@ -196,6 +229,7 @@ else exit ${missing}; fi`,
         // 1: no match. 2: a file it could not read, such as one gone since the listing; the others still count.
         if (ran.code !== 0 && ran.code !== 1 && ran.code !== 2)
           failed("grep", ran);
+        truncated ||= ran.truncated;
         // A line is "<file>:<n>:<text>", and a file's name can hold ":": the longest file of the batch that starts it.
         const named = [...some].sort((a, b) => b.length - a.length);
         for (const line of ran.stdout.split("\n")) {
@@ -208,7 +242,7 @@ else exit ${missing}; fi`,
           matches.push({ path: file, line: n, text: rest.slice(colon + 1) });
         }
       }
-      const truncated = matches.length > maxMatches;
+      truncated ||= matches.length > maxMatches;
       return {
         matches: matches.slice(0, maxMatches),
         ...(truncated ? { truncated } : {}),
