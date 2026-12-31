@@ -108,6 +108,14 @@ describe("skills", () => {
     );
   });
 
+  it("gives only the skills named, when the agent names them", async () => {
+    const prompt = await promptOf(
+      skills({ backend, sources: ["skills"], only: ["returns"] }),
+    );
+    expect(prompt).toContain("**returns**");
+    expect(prompt).not.toContain("**quote**");
+  });
+
   it("says there is none when no source holds a skill, or the conversation kept none", async () => {
     const none = skills({ backend, sources: ["nope"] });
     expect(await promptOf(none)).toContain(

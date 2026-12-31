@@ -82,15 +82,18 @@ const skillName = /^[\p{Ll}\p{Nd}]+(-[\p{Ll}\p{Nd}]+)*$/u;
  * - `backend`: where the skills are, such as `local({ root: <the workspace> })`
  * - `sources`: folders in it, each holding one folder per skill. A later source's skill wins over an earlier one of its
  *   name, as Deep Agents does
+ * - `only`: the skills the agent gets, by folder name, from its sources; unset, every skill in them
  * - `systemPrompt`: the prompt the skills go in, at its three slots; Deep Agents' by default
  */
 export function skills({
   backend,
   sources,
+  only,
   systemPrompt = skillsPrompt,
 }: {
   backend: FileBackend;
   sources: readonly string[];
+  only?: readonly string[];
   systemPrompt?: string;
 }): Middleware<Loaded> {
   const missing = slots.filter((slot) => !systemPrompt.includes(slot));
@@ -118,7 +121,11 @@ export function skills({
         warnings: [`Cannot load skills from '${source}': ${listed.error}`],
       };
     }
-    const dirs = (listed.files ?? []).filter((file) => file.isDir);
+    const dirs = (listed.files ?? []).filter(
+      (file) =>
+        file.isDir &&
+        (only === undefined || only.includes(file.path.split("/").at(-1)!)),
+    );
     const got = await backend.download(
       dirs.map((dir) => `${dir.path}/SKILL.md`),
     );

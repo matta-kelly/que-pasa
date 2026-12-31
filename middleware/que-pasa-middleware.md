@@ -62,9 +62,10 @@ An optional behaviour on an agent's loop: a name and hooks, after LangChain's mi
 
 ## Skills
 
-`skills({ backend, sources, systemPrompt })` (`middleware/skills.ts`): folders of know-how an agent reads when a task matches one, a port of Deep Agents' `SkillsMiddleware`. A skill is a folder with a `SKILL.md`, in the Agent Skills format: YAML frontmatter (`name`, `description`, `allowed-tools`, `license`, `compatibility`), then its instructions.
+`skills({ backend, sources, only, systemPrompt })` (`middleware/skills.ts`): folders of know-how an agent reads when a task matches one, a port of Deep Agents' `SkillsMiddleware`. A skill is a folder with a `SKILL.md`, in the Agent Skills format: YAML frontmatter (`name`, `description`, `allowed-tools`, `license`, `compatibility`), then its instructions.
 - `backend`: where the skills are, a `FileBackend`, such as `local({ root: <workspace> })`
 - `sources`: folders in it, each holding one folder per skill. A later source's skill wins over an earlier one of its name. None is refused
+- `only`: the skills the agent gets, by folder name, from its sources. Unset, every skill in them
 - `systemPrompt`: the prompt the skills go in, at `{skills_locations}`, `{skills_load_warnings}` and `{skills_list}`. Deep Agents' by default. One without the slots is refused at definition
 - `beforeAgent`: once per conversation, as memory: it lists each source and reads each folder's `SKILL.md` frontmatter only, with Deep Agents' rules
 	- a skill without a name or a description, with bad YAML, over 10 MB, or not UTF-8 is left out; a name off the spec, or not its folder's, loads all the same. Each is reported through OpenTelemetry's `diag`, as Deep Agents logs it
