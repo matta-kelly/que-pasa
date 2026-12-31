@@ -192,7 +192,7 @@ One runtime per process owns its storage: `openRuntime({ storage, models, agents
 | after a stop is kept, before pi's abort | the run goes on | its next model request finds it stopped and aborts it |
 | mid tool, a chat following the run | the tool runs again (`replay: "safe"`) | a chat client that reconnects to the new process gets the run replayed, then live, to its end, the same message its history reads back |
 
-`loop/crash.test.ts` kills a real process at each point and opens the SQLite file again in a new one.
+`loop/crash.test.ts` kills a real process at each point and opens the SQLite file again in a new one. `loop/upgrade.test.ts` opens a file that version 0.7.0 made (`made-by-0.7.0.sqlite`) and goes on with its conversation: a finished run, one that waits on an approval, and a new one.
 
 ## What it leaves
 
