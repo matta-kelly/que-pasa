@@ -47,8 +47,9 @@ A backend is the place where a run's files are and its commands run, behind one 
 - files (`FileBackend`): `ls`, `read`, `write`, `edit`, `glob`, `grep` (literal text, not a pattern), `download` (files whole, as bytes, each with its own error, as Deep Agents' `download_files`). A listing and a search come back by path, so the order is the same on any file system
 - commands (`SandboxBackend`): files, plus `execute` and an `id`
 - one path rule for every backend (`sandbox/paths.ts`): a path is relative to the backend's root or absolute under it; any other is `invalid_path`. Every path a result gives is relative to the root
-- a backend gives its errors back in the result: `file_not_found`, `is_directory`, `invalid_path`, `permission_denied`, and an edit's `string_not_found` and `string_not_unique`. It throws only when it cannot run at all, such as a read-only file system
+- a backend gives its errors back in the result: `file_not_found`, `is_directory`, `invalid_path`, `permission_denied`, and an edit's `string_not_found`, `string_not_unique` and `file_too_large`. It throws only when it cannot run at all, such as a read-only file system
 - `shellBackend(exec)` (`sandbox/shell.ts`) builds a whole sandbox backend on one primitive, a script run in the root, as Deep Agents' `BaseSandbox` does. It needs only POSIX tools, which BusyBox has too. It is the only place files meet a shell
+- an edit reads the file whole, up to 1,000,000 characters. A larger file is `file_too_large`, and is left as it was
 - `download` is for the host's code, such as memory ([[que-pasa-middleware#Memory]]), not a tool: the shell backend reads a file as base64 and gives up past 750,000 bytes
 - not built: delete and upload. No run needs them yet
 

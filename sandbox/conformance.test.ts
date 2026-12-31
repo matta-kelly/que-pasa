@@ -5,6 +5,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
   existsSync,
@@ -188,6 +189,28 @@ describe.each(backends)("the %s backend", (name, make, runs) => {
       expect(await b().edit("nope.ts", "a", "b", false)).toEqual(
         notWritable("file_not_found"),
       );
+    });
+
+    it("edits a file longer than one chunk of its output, and leaves every other letter as it was", async () => {
+      // One byte, then letters of two: any chunk of an even size ends inside a letter.
+      const letters = "x" + "\u00e9".repeat(300_000);
+      writeFileSync(join(made.host, "src/a.ts"), `${letters}old`);
+      expect(await b().edit("src/a.ts", "old", "new", false)).toEqual({
+        path: "src/a.ts",
+        occurrences: 1,
+      });
+      const after = readFileSync(join(made.host, "src/a.ts"), "utf8");
+      expect(after === `${letters}new`).toBe(true);
+    });
+
+    it("refuses to edit a file too large to read whole, and leaves it as it was", async () => {
+      const large = `first\n${"x".repeat(1_500_000)}\nold\n`;
+      writeFileSync(join(made.host, "src/a.ts"), large);
+      expect(await b().edit("src/a.ts", "old", "new", false)).toEqual({
+        error: "file_too_large",
+      });
+      const after = readFileSync(join(made.host, "src/a.ts"), "utf8");
+      expect(after === large).toBe(true);
     });
 
     it("globs from a folder, with .git left out", async () => {

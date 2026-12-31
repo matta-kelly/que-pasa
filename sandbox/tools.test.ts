@@ -155,6 +155,19 @@ describe("the file tools", () => {
     ).toBe("Error: String not found in file: 'zzz'");
   });
 
+  it("edit_file: a file too large to read whole is not changed, and the answer says so", async () => {
+    writeFileSync(join(host, "big"), `${"x".repeat(1_500_000)}old`);
+    expect(
+      await call(edit_file, {
+        file_path: "big",
+        old_string: "old",
+        new_string: "new",
+      }),
+    ).toBe(
+      "Error: File 'big' is too large to edit: over 1000000 characters. It was not changed",
+    );
+  });
+
   it("glob and grep: paths from the root, and matches by file", async () => {
     expect(await call(glob, { pattern: "**/*.ts" })).toBe(
       "src/a.ts\nsrc/empty.ts",

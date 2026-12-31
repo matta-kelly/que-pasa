@@ -146,6 +146,8 @@ else exit ${missing}; fi`,
       if (read.code === missing) return { error: "file_not_found" };
       if (read.code === directory) return { error: "is_directory" };
       if (read.code !== 0) failed("edit", read);
+      // Written back, a cut read would lose the rest of the file.
+      if (read.truncated) return { error: "file_too_large" };
       const occurrences = read.stdout.split(old).length - 1;
       if (occurrences === 0) return { error: "string_not_found" };
       if (occurrences > 1 && !all)

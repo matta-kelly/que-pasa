@@ -16,6 +16,7 @@ import {
   type FileBackend,
   type Failed,
 } from "./backend.ts";
+import { keep } from "./process.ts";
 
 /** The backend a conversation's file tools work in: the host provides it per conversation, such as a container, or a view over one. */
 export const Sandbox = defineResource<FileBackend>("sandbox");
@@ -36,7 +37,12 @@ function cut(text: string) {
 }
 
 /** What the model reads for a result that did nothing. Deep Agents' strings. */
-function failure(result: Failed, op: string, path: string, old = "") {
+function failure(
+  result: Failed,
+  op: string,
+  path: string,
+  old = "",
+): string | undefined {
   switch (result.error) {
     case "file_not_found":
       return op === "read" || op === "edit"
@@ -52,7 +58,10 @@ function failure(result: Failed, op: string, path: string, old = "") {
       return `Error: String not found in file: '${old}'`;
     case "string_not_unique":
       return `Error: String '${old}' appears ${(result as { occurrences?: number }).occurrences ?? "several"} times in file. Use replace_all=True to replace all instances, or provide a more specific string with surrounding context.`;
-    default:
+    case "file_too_large":
+      return `Error: File '${path}' is too large to edit: over ${keep} characters. It was not changed`;
+    // No default: an error with no answer here does not compile, so none reads as success.
+    case undefined:
       return undefined;
   }
 }

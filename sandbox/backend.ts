@@ -5,14 +5,15 @@
  * the root. A backend gives its errors back in the result, and throws only when it cannot run at all.
  */
 
-/** Why an operation did nothing. Deep Agents' file errors, and the two of an edit. */
+/** Why an operation did nothing. Deep Agents' file errors, and the three of an edit. */
 export type FileError =
   | "file_not_found"
   | "is_directory"
   | "invalid_path"
   | "permission_denied"
   | "string_not_found"
-  | "string_not_unique";
+  | "string_not_unique"
+  | "file_too_large";
 
 /** What every result can say: that the operation did nothing, and why. `message` says more, for the model. */
 export type Failed = { error?: FileError; message?: string };
@@ -54,7 +55,7 @@ export interface FileBackend {
   read(path: string, offset: number, limit: number): Promise<ReadResult>;
   /** A file, whole, made with its folder if it has none. It replaces what was there. */
   write(path: string, content: string): Promise<WriteResult>;
-  /** Replace `old` with `next` in a file: it must occur once, unless `all`. */
+  /** Replace `old` with `next` in a file: it must occur once, unless `all`. A file it cannot read whole is left as it is. */
   edit(
     path: string,
     old: string,

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { StringDecoder } from "node:string_decoder";
 
 /** What a process gave back. */
 export type Ran = {
@@ -21,20 +22,22 @@ export type Script = {
 /** The most of each stream a process keeps: its tail, where a failure is. */
 export const keep = 1_000_000;
 
-/** Keep the last `keep` characters of a stream. */
+/** Keep the last `keep` characters of a stream. A letter whose bytes come in two chunks is decoded whole. */
 function tail() {
+  const decoder = new StringDecoder("utf8");
   let text = "";
   let cut = false;
   return {
     add(chunk: Buffer) {
-      text += chunk.toString("utf8");
+      text += decoder.write(chunk);
       if (text.length > keep) {
         text = text.slice(-keep);
         cut = true;
       }
     },
-    get text() {
-      return text;
+    /** The text, once the stream ended: with what is left of a letter that never ended. */
+    end() {
+      return text + decoder.end();
     },
     get cut() {
       return cut;
@@ -69,8 +72,8 @@ export function run(
     child.on("close", (code) =>
       resolve({
         code,
-        stdout: out.text,
-        stderr: err.text,
+        stdout: out.end(),
+        stderr: err.end(),
         truncated: out.cut || err.cut,
       }),
     );
