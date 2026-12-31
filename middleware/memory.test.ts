@@ -52,6 +52,20 @@ describe("memory", () => {
     expect(prompt).not.toMatch(/edit_file/);
   });
 
+  it("puts text with a dollar sign in the prompt exactly as it is written", async () => {
+    const text = "Quote '$' and \"$&\", $` and $$5, or $1.";
+    writeFileSync(join(host, "memory/craft.md"), text);
+    expect(
+      await promptOf(
+        memory({
+          backend,
+          sources: ["memory/craft.md"],
+          systemPrompt: "Before.\n{agent_memory}\nAfter.",
+        }),
+      ),
+    ).toBe(`Before.\nmemory/craft.md\n\n${text}\nAfter.`);
+  });
+
   it("leaves out a source that is not there, as Deep Agents does", async () => {
     const prompt = await promptOf(
       memory({ backend, sources: ["memory/nope.md", "memory/craft.md"] }),

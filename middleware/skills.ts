@@ -65,6 +65,7 @@ User: "Can you research the latest developments in quantum computing?"
 Remember: Skills make you more capable and consistent. When in doubt, check if a skill exists for the task!`;
 
 const slots = ["{skills_locations}", "{skills_load_warnings}", "{skills_list}"];
+const anySlot = new RegExp(slots.join("|").replace(/[{}]/g, "\\$&"), "g");
 
 // The Agent Skills specification's limits, as Deep Agents keeps them.
 const maxFile = 10 * 1024 * 1024;
@@ -239,10 +240,8 @@ export function skills({
         "{skills_load_warnings}": warningsText(loaded?.warnings ?? []),
         "{skills_list}": listText(loaded?.skills ?? [], folders),
       };
-      return slots.reduce(
-        (prompt, slot) => prompt.replace(slot, parts[slot]!),
-        systemPrompt,
-      );
+      // In one pass, so a part that holds a slot's name keeps it as text.
+      return systemPrompt.replace(anySlot, (slot) => parts[slot]!);
     },
   });
 }

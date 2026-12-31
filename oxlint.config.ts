@@ -24,11 +24,13 @@ const addedRules = [
   "typescript/no-unsafe-function-type",
   // `in` also finds the names of the object prototype, so a field named `constructor` is found where there is none.
   "que-pasa/no-in-operator",
+  // `$` in the new text is a pattern, so text from a variable is changed on its way in.
+  "que-pasa/no-variable-replacement",
 ];
 
 export default defineConfig({
   plugins: ["eslint", "typescript", "unicorn", "oxc"],
-  // Our own rule, in ESLint's plugin format.
+  // Our own rules, in ESLint's plugin format.
   jsPlugins: ["./oxlint-plugin.mjs"],
   // The default rules of each plugin. They warn if left alone, and a warning does not fail the lint.
   categories: { correctness: "error" },

@@ -68,8 +68,7 @@ describe("skills", () => {
           "**Skills Skills**: `skills` (higher priority)",
         )
         .replace("{skills_load_warnings}", "")
-        .replace(
-          "{skills_list}",
+        .replace("{skills_list}", () =>
           [
             "- **quote**: Build and send a quote.",
             "  -> Allowed tools: read_partners, send_quote",
@@ -78,6 +77,30 @@ describe("skills", () => {
             "  -> Read `skills/returns/SKILL.md` for full instructions",
           ].join("\n"),
         ),
+    );
+  });
+
+  it("lists a skill exactly as it is written, with a dollar sign or a slot's name in it", async () => {
+    const description = "Costs '$' or $$5, $& and $`, in {skills_list}.";
+    skill("team", "prices", `name: prices\ndescription: "${description}"`);
+    // The folder's own text comes before the list's place in the prompt.
+    mkdirSync(join(host, "{skills_list}"));
+    const prompt = await promptOf(
+      skills({
+        backend,
+        sources: ["{skills_list}", "team"],
+        systemPrompt:
+          "{skills_locations}{skills_load_warnings}\n{skills_list}\nEnd.",
+      }),
+    );
+    expect(prompt).toBe(
+      [
+        "**{skills_list} Skills**: `{skills_list}`",
+        "**Team Skills**: `team` (higher priority)",
+        `- **prices**: ${description}`,
+        "  -> Read `team/prices/SKILL.md` for full instructions",
+        "End.",
+      ].join("\n"),
     );
   });
 

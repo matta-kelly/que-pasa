@@ -76,8 +76,7 @@ export function memory({
         const text = loaded?.[path]?.replace(htmlComment, "").trimEnd();
         return text ? [`${path}\n\n${text}`] : [];
       });
-      return systemPrompt.replace(
-        slot,
+      return systemPrompt.replace(slot, () =>
         sections.length > 0 ? sections.join("\n\n") : "(No memory loaded)",
       );
     },
