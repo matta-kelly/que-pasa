@@ -293,14 +293,35 @@ describe.each(backends)("the %s backend", (name, make, runs) => {
       });
     });
 
-    it("stops a command when its signal aborts", async () => {
+    it("stops a command, and every process it started, when its signal aborts", async () => {
       const backend = b();
       if (!canExecute(backend)) return;
-      const started = Date.now();
+      const stop = new AbortController();
+      const running = backend.execute(
+        "(sleep 2; touch late) & touch started; sleep 2; touch later",
+        { signal: stop.signal },
+      );
+      const ended = expect(running).rejects.toThrow();
+      await vi.waitUntil(() => existsSync(join(made.host, "started")), 20_000);
+      const stopped = Date.now();
+      stop.abort();
+      await ended;
+      expect(Date.now() - stopped).toBeLessThan(1_900);
+      // Past the time each would have written its file.
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+      expect(existsSync(join(made.host, "late"))).toBe(false);
+      expect(existsSync(join(made.host, "later"))).toBe(false);
+    });
+
+    it("does not start a command whose signal has aborted already", async () => {
+      const backend = b();
+      if (!canExecute(backend)) return;
       await expect(
-        backend.execute("sleep 20", { signal: AbortSignal.timeout(500) }),
+        backend.execute("touch started", {
+          signal: AbortSignal.abort(),
+        }),
       ).rejects.toThrow();
-      expect(Date.now() - started).toBeLessThan(10_000);
+      expect(existsSync(join(made.host, "started"))).toBe(false);
     });
   });
 });

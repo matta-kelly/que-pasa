@@ -34,7 +34,7 @@ The sandbox wraps the tools' effects; the agent stays in the host process.
 | a path or content read as a command | none: a path is a positional argument, content goes over stdin | none | none |
 | network | the host's | no execute | none, by default |
 | host state: storage, credentials, other runs | reachable | reachable below it | only what is mounted |
-| a runaway command | the signal kills it | no execute | the signal kills the exec; CPU and memory caps bound it; `close()` ends it |
+| a runaway command | the signal kills it and what it started, but not a process that left its group (`setsid`) | no execute | the signal kills it and what it started, inside the container; CPU and memory caps bound it; `close()` ends it |
 
 - local is for the host's own trusted work, and tests
 - a view checks names only, so it is a wall only over a backend that is one: a container whose mounts hold no more than its folder
@@ -59,6 +59,7 @@ A backend is the place where a run's files are and its commands run, behind one 
 - `local({ root })`: a folder on the host. Commands run as the host's user
 - `podman({ name, image, mounts, workdir, network, user, memory, cpus, runArgs })`: a container that outlives the process; each operation execs into it
 	- made on its first call and kept: started again if it stopped, made again if it is gone, so a run that resumes after a host restart needs no host step
+	- a command that can be stopped is marked by a variable in its environment, which each process it starts gets too: a stop kills every process in the container with the mark, since killing podman's own process leaves them running
 	- labelled with a hash of its options: a container of its name made with other options is refused, never used
 	- `network` is "none" by default; `close()` removes it
 - `view(backend, { read, write })`: a files backend over another, limited to some files; a folder it reads holds everything under it
@@ -77,7 +78,7 @@ A backend is the place where a run's files are and its commands run, behind one 
 | `edit_file` | replace `old_string`, once, or each with `replace_all` | never: a second replace finds nothing, or replaces twice |
 | `glob` | files under a path matching a glob, from the root | safe |
 | `grep` | lines holding a literal text, by file, in files matching `glob` | safe |
-| `execute` | a shell command in the root: its output, then how it ended | never: a command can do anything |
+| `execute` | a shell command in the root: its output, then how it ended. A stopped run kills it | never: a command can do anything |
 
 - sets: `readTools` (ls, read_file, glob, grep), `fileTools` (those, write_file and edit_file). `execute` is given on its own
 - `readToolsOver(backend)`: the four read tools over one backend, not the conversation's `Sandbox`: the same names, parameters and answers, for a middleware that brings its own files, such as skills ([[que-pasa-middleware#Skills]]). They declare no resource

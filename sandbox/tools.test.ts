@@ -1,7 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import type { Resource, Tool } from "../define/index.ts";
 import {
@@ -43,11 +49,12 @@ function call<S extends z.ZodObject>(
   tool: Tool<S, never>,
   input: z.input<S>,
   given = backend,
+  signal = new AbortController().signal,
 ) {
   return tool.run(tool.schema.parse(input), {
     caller: { id: "test" },
     context: undefined as never,
-    signal: new AbortController().signal,
+    signal,
     use: async <T>(resource: Resource<T>) => {
       expect(resource).toBe(Sandbox);
       return given as T;
@@ -238,6 +245,22 @@ describe("the file tools", () => {
     expect(await call(execute, { command: "echo no >&2; exit 2" })).toBe(
       "no\n[Command failed with exit code 2]",
     );
+  });
+
+  it("execute: a stopped run stops its command", async () => {
+    const stop = new AbortController();
+    const running = call(
+      execute,
+      { command: "touch started; sleep 1; touch late" },
+      backend,
+      stop.signal,
+    );
+    const ended = expect(running).rejects.toThrow();
+    await vi.waitUntil(() => existsSync(join(host, "started")));
+    stop.abort();
+    await ended;
+    await new Promise((resolve) => setTimeout(resolve, 1_300));
+    expect(existsSync(join(host, "late"))).toBe(false);
   });
 
   it("execute: the tail of an output too long, where a failure is", async () => {

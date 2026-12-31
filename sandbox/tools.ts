@@ -312,7 +312,9 @@ export const execute = defineTool({
     if (!canExecute(backend)) {
       return "Error: Execution not available. This agent's backend does not support command execution.";
     }
-    return commandAnswer(await backend.execute(command));
+    return commandAnswer(
+      await backend.execute(command, { signal: runtime.signal }),
+    );
   },
 });
 

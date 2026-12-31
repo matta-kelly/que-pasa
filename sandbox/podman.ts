@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { posix } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import type { SandboxBackend } from "./backend.ts";
 import { run, type Ran } from "./process.ts";
 import { shellBackend } from "./shell.ts";
@@ -58,6 +59,24 @@ const label = "que-pasa.sandbox";
 
 /** podman's exit code for a container that is not there. */
 const noContainer = 125;
+
+/** The variable that marks every process of one call which can be stopped. */
+const callMark = "QUE_PASA_CALL";
+
+/**
+ * Kills each process whose environment holds the mark `$1`: a command's own, and any it started, also in the background.
+ * It looks again while it finds one, since a process can start another meanwhile.
+ */
+const killMarked = `for pass in 1 2 3 4 5; do
+  found=
+  for p in /proc/[0-9]*; do
+    grep -qsF -e "$1" "$p/environ" && kill -9 "\${p#/proc/}" 2>/dev/null && found=1
+  done
+  [ "$found" ] || break
+done`;
+
+/** How often a stop looks for a command that has not ended yet, before it gives up on the container. */
+const stopTries = 50;
 
 /** A Podman container that outlives the process, as a backend. */
 export type Podman = SandboxBackend & {
@@ -171,11 +190,16 @@ export function podman(options: PodmanOptions): Podman {
     id: name,
     root: workdir,
     async exec({ script, args = [], stdin, signal }) {
+      signal?.throwIfAborted();
+      const mark = `${callMark}=${randomUUID()}`;
+      const client = new AbortController();
       const call = async () => {
         await ensured();
+        signal?.throwIfAborted();
         return podmanOf(
           [
             "exec",
+            ...(signal === undefined ? [] : ["--env", mark]),
             ...(stdin === undefined ? [] : ["--interactive"]),
             "--workdir",
             workdir,
@@ -187,16 +211,37 @@ export function podman(options: PodmanOptions): Podman {
             ...args,
           ],
           stdin,
-          signal,
+          client.signal,
         );
       };
-      const ran = await call();
-      // Gone since it was made, such as by a host restart: made again, once.
-      if (ran.code === noContainer && !(await inspect())) {
-        ready = undefined;
-        return call();
+      let ended = false;
+      // Killing podman's own process leaves the command running in the container, so a stop kills it there: then podman
+      // ends too. Again until it has, since the command may not have started yet when the stop comes.
+      const stop = async () => {
+        for (let i = 0; i < stopTries && !ended; i += 1) {
+          await podmanOf(["exec", name, "sh", "-c", killMarked, "sh", mark]);
+          await setTimeout(100);
+        }
+      };
+      const onAbort = () =>
+        void stop()
+          .catch(() => {})
+          .finally(() => client.abort(signal!.reason));
+      signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        let ran = await call();
+        signal?.throwIfAborted();
+        // Gone since it was made, such as by a host restart: made again, once.
+        if (ran.code === noContainer && !(await inspect())) {
+          ready = undefined;
+          ran = await call();
+          signal?.throwIfAborted();
+        }
+        return ran;
+      } finally {
+        ended = true;
+        signal?.removeEventListener("abort", onAbort);
       }
-      return ran;
     },
   });
 

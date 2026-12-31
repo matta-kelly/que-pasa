@@ -81,7 +81,7 @@ export interface FileBackend {
 export interface SandboxBackend extends FileBackend {
   /** Names this sandbox, such as its container. */
   readonly id: string;
-  /** Run a shell command in the root. The signal kills it. */
+  /** Run a shell command in the root. The signal kills it, with every process it started, and the call rejects. */
   execute(
     command: string,
     options?: { signal?: AbortSignal },
