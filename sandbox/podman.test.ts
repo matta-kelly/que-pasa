@@ -41,6 +41,41 @@ const idOf = (name: string) =>
   }).stdout.trim();
 
 describe.runIf(hasPodman)("a podman sandbox", () => {
+  it("sees a folder of a named volume, at its subpath", async () => {
+    const volume = `que-pasa-test-${process.pid}-v${(count += 1)}`;
+    const podmanOf = (args: string[]) =>
+      spawnSync("podman", args, { encoding: "utf8" });
+    podmanOf(["volume", "create", volume]);
+    try {
+      podmanOf([
+        "run",
+        "--rm",
+        "--security-opt",
+        "label=disable",
+        "-v",
+        `${volume}:/v`,
+        image,
+        "sh",
+        "-c",
+        "mkdir -p /v/a/b && echo inside > /v/a/b/f",
+      ]);
+      const sandbox = podman({
+        name: `que-pasa-test-${process.pid}-p${(count += 1)}`,
+        image,
+        mounts: [{ volume, subpath: "a/b", target: "/work", readOnly: true }],
+        runArgs: ["--security-opt", "label=disable"],
+      });
+      made.push(sandbox);
+      expect(await sandbox.read("f", 0, 1)).toEqual({
+        content: "inside\n",
+        totalLines: 1,
+      });
+      await sandbox.close();
+    } finally {
+      podmanOf(["volume", "rm", "--force", volume]);
+    }
+  });
+
   it("has no network", async () => {
     const result = await box().execute(
       "wget -q -T 2 -O- http://1.1.1.1 || echo offline",

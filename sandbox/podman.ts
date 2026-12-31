@@ -4,15 +4,40 @@ import type { SandboxBackend } from "./backend.ts";
 import { run, type Ran } from "./process.ts";
 import { shellBackend } from "./shell.ts";
 
-/** A folder of the host in the container. */
-export type Mount = { source: string; target: string; readOnly?: boolean };
+/**
+ * What a container sees at `target`: a folder of the host (`source`), or a folder of a podman named volume (`volume`,
+ * at `subpath` in it, or all of it). A volume's subpath must be there before the container is made.
+ */
+export type Mount =
+  | { source: string; volume?: undefined; target: string; readOnly?: boolean }
+  | {
+      volume: string;
+      source?: undefined;
+      subpath?: string;
+      target: string;
+      readOnly?: boolean;
+    };
+
+/** A mount as podman's `run` takes it. */
+function mountArgs(m: Mount): string[] {
+  if (m.volume === undefined)
+    return ["--volume", `${m.source}:${m.target}${m.readOnly ? ":ro" : ""}`];
+  const fields = [
+    "type=volume",
+    `source=${m.volume}`,
+    `target=${m.target}`,
+    ...(m.subpath ? [`subpath=${m.subpath}`] : []),
+    ...(m.readOnly ? ["ro"] : []),
+  ];
+  return ["--mount", fields.join(",")];
+}
 
 /** One container, as the host sets it: what it runs, what it sees, and what bounds it. */
 export type PodmanOptions = {
   /** The container's name: one per sandbox, so a process that starts again finds it. */
   name: string;
   image: string;
-  /** The host folders it sees. Nothing else of the host is in it. */
+  /** The folders it sees, of the host or of a volume. Nothing else of the host is in it. */
   mounts: readonly Mount[];
   /** Its root: every path is under it. */
   workdir?: string;
@@ -113,10 +138,7 @@ export function podman(options: PodmanOptions): Podman {
         ...(options.memory ? ["--memory", options.memory] : []),
         ...(options.cpus ? ["--cpus", String(options.cpus)] : []),
         ...(options.runArgs ?? []),
-        ...mounts.flatMap((m) => [
-          "--volume",
-          `${m.source}:${m.target}${m.readOnly ? ":ro" : ""}`,
-        ]),
+        ...mounts.flatMap(mountArgs),
         "--workdir",
         workdir,
         image,
